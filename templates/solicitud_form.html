@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Nueva Solicitud de Riesgo - RiskManager{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="github-card">
+                <div class="github-card-header">
+                    <h4 class="mb-0">
+                        <i class="bi bi-plus-circle me-2"></i>Nueva Solicitud de Riesgo
+                    </h4>
+                </div>
+                <div class="p-4">
+                    <form method="POST">
+                        <div class="mb-4">
+                            <label for="titulo" class="form-label fw-bold">
+                                Título de la Solicitud *
+                            </label>
+                            <input type="text" class="form-control form-control-github" id="titulo" name="titulo" 
+                                   required placeholder="Describe brevemente el riesgo identificado"
+                                   maxlength="200">
+                            <small class="text-github-muted">Sé claro y conciso en el título</small>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label for="categoria" class="form-label fw-bold">
+                                    Categoría *
+                                </label>
+                                <select class="form-select form-control-github" id="categoria" name="categoria" required>
+                                    <option value="">Seleccionar categoría</option>
+                                    <option value="Seguridad">🔒 Seguridad</option>
+                                    <option value="Hardware">🖥️ Hardware</option>
+                                    <option value="Software">💻 Software</option>
+                                    <option value="Red">🌐 Red</option>
+                                    <option value="Datos">📊 Datos</option>
+                                    <option value="Otros">📋 Otros</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="prioridad" class="form-label fw-bold">
+                                    Prioridad *
+                                </label>
+                                <select class="form-select form-control-github" id="prioridad" name="prioridad" required>
+                                    <option value="">Seleccionar prioridad</option>
+                                    <option value="Baja">🟢 Baja</option>
+                                    <option value="Media">🟡 Media</option>
+                                    <option value="Alta">🟠 Alta</option>
+                                    <option value="Crítica">🔴 Crítica</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="descripcion" class="form-label fw-bold">
+                                Descripción Detallada *
+                            </label>
+                            <textarea class="form-control form-control-github" id="descripcion" name="descripcion" 
+                                      rows="6" required 
+                                      placeholder="Describe en detalle el riesgo, su impacto potencial y cualquier información relevante..."></textarea>
+                            <small class="text-github-muted">
+                                Proporciona todos los detalles posibles para facilitar la evaluación
+                            </small>
+                        </div>
+
+                        <div class="alert alert-info" style="background-color: #ddf4ff; border: 1px solid #54aeff; color: #0969da;">
+                            <div class="d-flex">
+                                <i class="bi bi-info-circle-fill me-2 mt-1"></i>
+                                <div>
+                                    <strong>Información importante:</strong>
+                                    <ul class="mb-0 mt-2">
+                                        <li>Tu solicitud será revisada por los administradores</li>
+                                        <li>Recibirás comentarios y actualizaciones sobre el estado</li>
+                                        <li>Asegúrate de proporcionar toda la información necesaria</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-github-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-github-primary">
+                                <i class="bi bi-check-circle me-1"></i>Crear Solicitud
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Tips para crear una buena solicitud -->
+            <div class="mt-4">
+                <div class="github-card">
+                    <div class="github-card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-lightbulb me-2"></i>Tips para una buena solicitud
+                        </h6>
+                    </div>
+                    <div class="p-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-github-emphasis mb-2">✅ Qué incluir:</h6>
+                                <ul class="text-github-muted small mb-3">
+                                    <li>Descripción clara del riesgo</li>
+                                    <li>Impacto potencial en el sistema</li>
+                                    <li>Pasos para reproducir el problema</li>
+                                    <li>Sistemas o áreas afectadas</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-github-emphasis mb-2">❌ Qué evitar:</h6>
+                                <ul class="text-github-muted small mb-0">
+                                    <li>Títulos vagos o genéricos</li>
+                                    <li>Falta de detalles técnicos</li>
+                                    <li>No especificar la urgencia</li>
+                                    <li>Duplicar solicitudes existentes</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Validación en tiempo real
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
+    
+    inputs.forEach(input => {
+        input.addEventListener('blur', function() {
+            if (this.value.trim() === '') {
+                this.style.borderColor = 'var(--color-danger-fg)';
+            } else {
+                this.style.borderColor = 'var(--color-border-default)';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

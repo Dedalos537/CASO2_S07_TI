@@ -1,0 +1,431 @@
+{% extends "base.html" %}
+
+{% block title %}Gestionar Solicitud #{{ solicitud.id }} - RiskManager{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <a href="{{ url_for('ver_solicitud', id=solicitud.id) }}" class="btn btn-github-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>Volver a Detalles
+                    </a>
+                </div>
+                <span class="github-label github-label-info">Solo Administrador</span>
+            </div>
+
+            <!-- Información de la Solicitud -->
+            <div class="github-card mb-4">
+                <div class="github-card-header">
+                    <h4 class="mb-0">
+                        <i class="bi bi-gear me-2"></i>Gestionar Solicitud #{{ solicitud.id }}
+                    </h4>
+                </div>
+                <div class="p-4">
+                    <div class="mb-3">
+                        <h5 class="text-github-emphasis">{{ solicitud.titulo }}</h5>
+                        <p class="text-github-muted mb-0">{{ solicitud.descripcion[:150] }}{% if solicitud.descripcion|length > 150 %}...{% endif %}</p>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <strong class="text-github-muted">Categoría:</strong><br>
+                            <span class="github-label github-label-info">{{ solicitud.categoria }}</span>
+                        </div>
+                        <div class="col-md-4">
+                            <strong class="text-github-muted">Prioridad:</strong><br>
+                            {% if solicitud.prioridad == 'Crítica' %}
+                                <span class="github-label github-label-danger">{{ solicitud.prioridad }}</span>
+                            {% elif solicitud.prioridad == 'Alta' %}
+                                <span class="github-label github-label-warning">{{ solicitud.prioridad }}</span>
+                            {% else %}
+                                <span class="github-label github-label-secondary">{{ solicitud.prioridad }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <strong class="text-github-muted">Estado Actual:</strong><br>
+                            {% if solicitud.estado == 'Abierto' %}
+                                <span class="github-label github-label-success">{{ solicitud.estado }}</span>
+                            {% elif solicitud.estado == 'En Revisión' %}
+                                <span class="github-label github-label-warning">{{ solicitud.estado }}</span>
+                            {% else %}
+                                <span class="github-label github-label-secondary">{{ solicitud.estado }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Cambiar Estado -->
+                <div class="col-md-6 mb-4">
+                    <div class="github-card">
+                        <div class="github-card-header">
+                            <h5 class="mb-0">
+                                <i class="bi bi-flag me-2"></i>Cambiar Estado
+                            </h5>
+                        </div>
+                        <div class="p-4">
+                            <form method="POST" id="estadoForm">
+                                <div class="mb-3">
+                                    <label for="estado" class="form-label fw-bold">Estado Actual:</label>
+                                    <span class="d-block mb-2">
+                                        <span class="github-label github-label-{% if solicitud.estado == 'Abierto' %}success{% elif solicitud.estado == 'En Revisión' %}warning{% else %}danger{% endif %}" 
+                                              id="estadoActual">
+                                            {% if solicitud.estado == 'Abierto' %}
+                                                🟢 {{ solicitud.estado }}
+                                            {% elif solicitud.estado == 'En Revisión' %}
+                                                🟡 {{ solicitud.estado }}
+                                            {% else %}
+                                                🔴 {{ solicitud.estado }}
+                                            {% endif %}
+                                        </span>
+                                    </span>
+                                    
+                                    <label for="estado" class="form-label fw-bold mt-3">Nuevo Estado:</label>
+                                    <select class="form-select form-control-github" id="estado" name="estado" required>
+                                        <option value="" disabled selected>Cambiar estado a...</option>
+                                        <option value="Abierto" {% if solicitud.estado == 'Abierto' %}disabled{% endif %}>
+                                            🟢 Abierto
+                                        </option>
+                                        <option value="En Revisión" {% if solicitud.estado == 'En Revisión' %}disabled{% endif %}>
+                                            🟡 En Revisión
+                                        </option>
+                                        <option value="Cerrado" {% if solicitud.estado == 'Cerrado' %}disabled{% endif %}>
+                                            🔴 Cerrado
+                                        </option>
+                                    </select>
+                                    <small class="text-github-muted">
+                                        Selecciona el nuevo estado para esta solicitud
+                                    </small>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-github-primary" id="btnCambiarEstado">
+                                    <i class="bi bi-check2 me-1"></i>Actualizar Estado
+                                </button>
+                                <div id="estadoLoader" class="spinner-border spinner-border-sm ms-2" role="status" style="display: none;">
+                                    <span class="visually-hidden">Actualizando...</span>
+                                </div>
+                            </form>
+                            <div id="estadoMessage" class="mt-3" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agregar Comentario -->
+                <div class="col-md-6 mb-4">
+                    <div class="github-card">
+                        <div class="github-card-header">
+                            <h5 class="mb-0">
+                                <i class="bi bi-chat-left-text me-2"></i>Agregar Comentario
+                            </h5>
+                        </div>
+                        <div class="p-4">
+                            <form method="POST" id="comentarioForm">
+                                <div class="mb-3">
+                                    <label for="comentario" class="form-label fw-bold">Comentario:</label>
+                                    <textarea class="form-control form-control-github" id="comentario" name="comentario" 
+                                              rows="4" placeholder="Escribe un comentario sobre esta solicitud..."></textarea>
+                                    <small class="text-github-muted">
+                                        Los comentarios son visibles para todos los usuarios
+                                    </small>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-github-primary" id="btnAgregarComentario">
+                                    <i class="bi bi-chat-left-text me-1"></i>Agregar Comentario
+                                </button>
+                                <div id="comentarioLoader" class="spinner-border spinner-border-sm ms-2" role="status" style="display: none;">
+                                    <span class="visually-hidden">Agregando...</span>
+                                </div>
+                            </form>
+                            <div id="comentarioMessage" class="mt-3" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comentarios Existentes -->
+            <div id="comentariosContainer">
+            {% if comentarios %}
+            <div class="github-card">
+                <div class="github-card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-chat-left-dots me-2"></i>Historial de Comentarios (<span id="comentariosCount">{{ comentarios|length }}</span>)
+                    </h5>
+                </div>
+                <div class="p-0" id="comentariosList">
+                    {% for comentario in comentarios %}
+                    <div class="p-4 {% if not loop.last %}border-bottom{% endif %}" style="border-color: var(--color-border-muted) !important;">
+                        <div class="d-flex">
+                            <div class="me-3">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center" 
+                                     style="width: 40px; height: 40px; background-color: var(--color-canvas-subtle);">
+                                    <i class="bi bi-person-fill" style="color: var(--color-fg-muted);"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <strong class="text-github-emphasis me-2">{{ comentario.username }}</strong>
+                                    <span class="github-label github-label-{% if comentario.rol == 'admin' %}danger{% else %}info{% endif %}">
+                                        {{ comentario.rol }}
+                                    </span>
+                                    <small class="text-github-muted ms-2">
+                                        {{ comentario.fecha_comentario.strftime('%d/%m/%Y a las %H:%M') }}
+                                    </small>
+                                </div>
+                                <div style="color: var(--color-fg-default); line-height: 1.5;">
+                                    {{ comentario.comentario }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="github-card" id="noComentarios">
+                <div class="p-4 text-center">
+                    <i class="bi bi-chat-left" style="font-size: 3rem; color: var(--color-neutral-muted); margin-bottom: 1rem;"></i>
+                    <h5 class="text-github-muted">No hay comentarios aún</h5>
+                    <p class="text-github-muted">Sé el primero en comentar sobre esta solicitud.</p>
+                </div>
+            </div>
+            {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const estadoForm = document.getElementById('estadoForm');
+    const comentarioForm = document.getElementById('comentarioForm');
+    const solicitudId = {{ solicitud.id }};
+
+    // Manejo del formulario de cambio de estado
+    estadoForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const estado = document.getElementById('estado').value;
+        const loader = document.getElementById('estadoLoader');
+        const button = document.getElementById('btnCambiarEstado');
+        const messageDiv = document.getElementById('estadoMessage');
+        
+        if (!estado) {
+            showMessage(messageDiv, 'Por favor selecciona un estado', 'error');
+            return;
+        }
+        
+        // Mostrar loader
+        loader.style.display = 'inline-block';
+        button.disabled = true;
+        messageDiv.style.display = 'none';
+        
+        fetch(`/api/solicitud/${solicitudId}/estado`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ estado: estado })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Actualizar el estado actual
+                updateEstadoLabel(data.nuevo_estado);
+                
+                // Resetear el formulario
+                document.getElementById('estado').value = '';
+                updateEstadoOptions(data.nuevo_estado);
+                
+                showMessage(messageDiv, data.message, 'success');
+            } else {
+                showMessage(messageDiv, data.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage(messageDiv, 'Error al actualizar el estado', 'error');
+        })
+        .finally(() => {
+            loader.style.display = 'none';
+            button.disabled = false;
+        });
+    });
+
+    // Manejo del formulario de comentarios
+    comentarioForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const comentario = document.getElementById('comentario').value.trim();
+        const loader = document.getElementById('comentarioLoader');
+        const button = document.getElementById('btnAgregarComentario');
+        const messageDiv = document.getElementById('comentarioMessage');
+        
+        if (!comentario) {
+            showMessage(messageDiv, 'Por favor escribe un comentario', 'error');
+            return;
+        }
+        
+        // Mostrar loader
+        loader.style.display = 'inline-block';
+        button.disabled = true;
+        messageDiv.style.display = 'none';
+        
+        fetch(`/api/solicitud/${solicitudId}/comentario`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ comentario: comentario })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Limpiar el formulario
+                document.getElementById('comentario').value = '';
+                
+                // Agregar el comentario a la lista
+                addComentarioToList(data.comentario);
+                
+                showMessage(messageDiv, data.message, 'success');
+            } else {
+                showMessage(messageDiv, data.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage(messageDiv, 'Error al agregar el comentario', 'error');
+        })
+        .finally(() => {
+            loader.style.display = 'none';
+            button.disabled = false;
+        });
+    });
+
+    // Función para mostrar mensajes
+    function showMessage(element, message, type) {
+        element.className = `mt-3 alert alert-${type === 'error' ? 'danger' : 'success'}`;
+        element.textContent = message;
+        element.style.display = 'block';
+        
+        // Ocultar después de 5 segundos
+        setTimeout(() => {
+            element.style.display = 'none';
+        }, 5000);
+    }
+
+    // Función para actualizar el label del estado actual
+    function updateEstadoLabel(nuevoEstado) {
+        const estadoActual = document.getElementById('estadoActual');
+        let emoji = '';
+        let colorClass = '';
+        
+        switch(nuevoEstado) {
+            case 'Abierto':
+                emoji = '🟢';
+                colorClass = 'github-label-success';
+                break;
+            case 'En Revisión':
+                emoji = '🟡';
+                colorClass = 'github-label-warning';
+                break;
+            case 'Cerrado':
+                emoji = '🔴';
+                colorClass = 'github-label-danger';
+                break;
+        }
+        
+        estadoActual.className = `github-label ${colorClass}`;
+        estadoActual.textContent = `${emoji} ${nuevoEstado}`;
+    }
+
+    // Función para actualizar las opciones del select
+    function updateEstadoOptions(estadoActual) {
+        const select = document.getElementById('estado');
+        const options = select.querySelectorAll('option');
+        
+        options.forEach(option => {
+            if (option.value === estadoActual) {
+                option.disabled = true;
+            } else {
+                option.disabled = false;
+            }
+        });
+    }
+
+    // Función para agregar comentario a la lista
+    function addComentarioToList(comentario) {
+        const container = document.getElementById('comentariosContainer');
+        const noComentarios = document.getElementById('noComentarios');
+        
+        // Si no hay comentarios, crear la estructura
+        if (noComentarios) {
+            container.innerHTML = `
+                <div class="github-card">
+                    <div class="github-card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-chat-left-dots me-2"></i>Historial de Comentarios (<span id="comentariosCount">1</span>)
+                        </h5>
+                    </div>
+                    <div class="p-0" id="comentariosList"></div>
+                </div>
+            `;
+        }
+        
+        const comentariosList = document.getElementById('comentariosList');
+        const comentariosCount = document.getElementById('comentariosCount');
+        
+        // Crear el nuevo comentario
+        const comentarioHTML = `
+            <div class="p-4 border-bottom" style="border-color: var(--color-border-muted) !important;">
+                <div class="d-flex">
+                    <div class="me-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center" 
+                             style="width: 40px; height: 40px; background-color: var(--color-canvas-subtle);">
+                            <i class="bi bi-person-fill" style="color: var(--color-fg-muted);"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center mb-2">
+                            <strong class="text-github-emphasis me-2">${comentario.username}</strong>
+                            <span class="github-label github-label-${comentario.rol === 'admin' ? 'danger' : 'info'}">
+                                ${comentario.rol}
+                            </span>
+                            <small class="text-github-muted ms-2">
+                                ${comentario.fecha_comentario}
+                            </small>
+                        </div>
+                        <div style="color: var(--color-fg-default); line-height: 1.5;">
+                            ${comentario.comentario}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Agregar al principio de la lista
+        comentariosList.insertAdjacentHTML('afterbegin', comentarioHTML);
+        
+        // Actualizar contador
+        if (comentariosCount) {
+            const currentCount = parseInt(comentariosCount.textContent);
+            comentariosCount.textContent = currentCount + 1;
+        }
+        
+        // Remover border-bottom del último elemento anterior
+        const allComments = comentariosList.querySelectorAll('.p-4');
+        if (allComments.length > 1) {
+            allComments[1].classList.remove('border-bottom');
+        }
+    }
+
+    // Inicializar opciones del estado
+    const estadoActual = document.getElementById('estadoActual').textContent.split(' ').slice(1).join(' ');
+    updateEstadoOptions(estadoActual);
+});
+</script>
+
+{% endblock %}

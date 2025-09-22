@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - RiskManager{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2 text-github-emphasis mb-1">
+                        Dashboard
+                    </h1>
+                    <p class="text-github-muted mb-0">
+                        <i class="bi bi-person-badge me-1"></i>
+                        Bienvenido, {{ current_user.username }}
+                        <span class="github-label github-label-{% if current_user.rol == 'admin' %}danger{% else %}info{% endif %} ms-2">
+                            {{ current_user.rol }}
+                        </span>
+                    </p>
+                </div>
+                {% if current_user.rol == 'usuario' %}
+                <div>
+                    <a href="{{ url_for('nueva_solicitud') }}" class="btn btn-github-primary">
+                        <i class="bi bi-plus-circle me-1"></i>Nueva Solicitud
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="github-stats-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-github-muted mb-1" style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+                            Total Solicitudes
+                        </p>
+                        <h3 class="text-github-emphasis mb-0">{{ stats.total }}</h3>
+                    </div>
+                    <div class="p-2 rounded" style="background-color: #0969da20;">
+                        <i class="bi bi-file-text" style="font-size: 1.5rem; color: var(--color-accent-emphasis);"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="github-stats-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-github-muted mb-1" style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+                            Abiertas
+                        </p>
+                        <h3 class="text-github-emphasis mb-0">{{ stats.abiertas }}</h3>
+                    </div>
+                    <div class="p-2 rounded" style="background-color: #1f883d20;">
+                        <i class="bi bi-circle" style="font-size: 1.5rem; color: var(--color-success-fg);"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="github-stats-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-github-muted mb-1" style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+                            En Revisión
+                        </p>
+                        <h3 class="text-github-emphasis mb-0">{{ stats.en_revision }}</h3>
+                    </div>
+                    <div class="p-2 rounded" style="background-color: #fb850020;">
+                        <i class="bi bi-clock" style="font-size: 1.5rem; color: var(--color-attention-fg);"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="github-stats-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-github-muted mb-1" style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+                            Críticas
+                        </p>
+                        <h3 class="text-github-emphasis mb-0">{{ stats.criticas }}</h3>
+                    </div>
+                    <div class="p-2 rounded" style="background-color: #da363320;">
+                        <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.5rem; color: var(--color-danger-fg);"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Solicitudes Recientes -->
+    <div class="row">
+        <div class="col-12">
+            <div class="github-card">
+                <div class="github-card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock-history me-2"></i>Solicitudes Recientes
+                    </h5>
+                    <a href="{{ url_for('listar_solicitudes') }}" class="btn btn-github-secondary btn-sm">
+                        Ver todas <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="p-0">
+                    {% if solicitudes_recientes %}
+                    <div class="table-responsive">
+                        <table class="github-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 80px;">ID</th>
+                                    <th>Título</th>
+                                    <th style="width: 120px;">Categoría</th>
+                                    <th style="width: 120px;">Prioridad</th>
+                                    <th style="width: 120px;">Estado</th>
+                                    <th style="width: 140px;">Fecha</th>
+                                    <th style="width: 120px;">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for solicitud in solicitudes_recientes %}
+                                <tr>
+                                    <td><code>#{{ solicitud.id }}</code></td>
+                                    <td>
+                                        <strong>{{ solicitud.titulo }}</strong>
+                                        <br><small class="text-github-muted">{{ solicitud.username }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="github-label github-label-info">
+                                            {{ solicitud.categoria }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if solicitud.prioridad == 'Crítica' %}
+                                            <span class="github-label github-label-danger">
+                                                {{ solicitud.prioridad }}
+                                            </span>
+                                        {% elif solicitud.prioridad == 'Alta' %}
+                                            <span class="github-label github-label-warning">
+                                                {{ solicitud.prioridad }}
+                                            </span>
+                                        {% elif solicitud.prioridad == 'Media' %}
+                                            <span class="github-label github-label-info">
+                                                {{ solicitud.prioridad }}
+                                            </span>
+                                        {% else %}
+                                            <span class="github-label github-label-secondary">
+                                                {{ solicitud.prioridad }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if solicitud.estado == 'Cerrado' %}
+                                            <span class="github-label github-label-secondary">
+                                                <i class="bi bi-x-circle-fill me-1"></i>{{ solicitud.estado }}
+                                            </span>
+                                        {% elif solicitud.estado == 'En Revisión' %}
+                                            <span class="github-label github-label-warning">
+                                                <i class="bi bi-clock-fill me-1"></i>{{ solicitud.estado }}
+                                            </span>
+                                        {% else %}
+                                            <span class="github-label github-label-success">
+                                                <i class="bi bi-circle-fill me-1"></i>{{ solicitud.estado }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small class="text-github-muted">{{ solicitud.fecha_solicitud.strftime('%d/%m/%Y') }}</small>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <a href="{{ url_for('ver_solicitud', id=solicitud.id) }}" 
+                                               class="btn btn-github-secondary btn-sm" title="Ver detalles">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            {% if current_user.rol == 'admin' %}
+                                            <a href="{{ url_for('editar_solicitud', id=solicitud.id) }}" 
+                                               class="btn btn-github-secondary btn-sm" title="Gestionar">
+                                                <i class="bi bi-gear"></i>
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox" style="font-size: 4rem; color: var(--color-neutral-muted); margin-bottom: 1rem;"></i>
+                        <h5 class="text-github-muted">No hay solicitudes registradas</h5>
+                        <p class="text-github-muted">
+                            {% if current_user.rol == 'usuario' %}
+                                Comienza creando tu primera solicitud de riesgo.
+                            {% else %}
+                                Esperando solicitudes de los usuarios.
+                            {% endif %}
+                        </p>
+                        {% if current_user.rol == 'usuario' %}
+                        <a href="{{ url_for('nueva_solicitud') }}" class="btn btn-github-primary">
+                            <i class="bi bi-plus-circle me-1"></i>Crear Primera Solicitud
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

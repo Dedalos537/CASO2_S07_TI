@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}Solicitud #{{ solicitud.id }} - RiskManager{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <!-- Header Navigation -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <a href="{{ url_for('listar_solicitudes') }}" class="btn btn-github-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Volver a la Lista
+                </a>
+                <div class="d-flex gap-2">
+                    {% if current_user.rol == 'admin' %}
+                    <a href="{{ url_for('editar_solicitud', id=solicitud.id) }}" class="btn btn-github-primary">
+                        <i class="bi bi-gear me-1"></i>Gestionar
+                    </a>
+                    <button type="button" class="btn btn-github-secondary" 
+                            data-bs-toggle="modal" data-bs-target="#eliminarModal">
+                        <i class="bi bi-trash me-1"></i>Eliminar
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Main Card -->
+            <div class="github-card mb-4">
+                <div class="github-card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-1 text-github-emphasis">{{ solicitud.titulo }}</h4>
+                        <div class="d-flex align-items-center gap-3">
+                            <code>#{{ solicitud.id }}</code>
+                            <small class="text-github-muted">
+                                Abierto el {{ solicitud.fecha_solicitud.strftime('%d de %B de %Y') }} por
+                                <strong>{{ username }}</strong>
+                            </small>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <!-- Estado -->
+                        {% if solicitud.estado == 'Abierto' %}
+                            <span class="github-label github-label-success">
+                                <i class="bi bi-circle-fill me-1"></i>{{ solicitud.estado }}
+                            </span>
+                        {% elif solicitud.estado == 'En Revisión' %}
+                            <span class="github-label github-label-warning">
+                                <i class="bi bi-clock-fill me-1"></i>{{ solicitud.estado }}
+                            </span>
+                        {% else %}
+                            <span class="github-label github-label-secondary">
+                                <i class="bi bi-x-circle-fill me-1"></i>{{ solicitud.estado }}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="p-4">
+                    <!-- Información Básica -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-tag me-2 text-github-muted"></i>
+                                <strong class="text-github-muted me-2">Categoría:</strong>
+                                <span class="github-label github-label-info">{{ solicitud.categoria }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-exclamation-triangle me-2 text-github-muted"></i>
+                                <strong class="text-github-muted me-2">Prioridad:</strong>
+                                {% if solicitud.prioridad == 'Crítica' %}
+                                    <span class="github-label github-label-danger">{{ solicitud.prioridad }}</span>
+                                {% elif solicitud.prioridad == 'Alta' %}
+                                    <span class="github-label github-label-warning">{{ solicitud.prioridad }}</span>
+                                {% elif solicitud.prioridad == 'Media' %}
+                                    <span class="github-label github-label-info">{{ solicitud.prioridad }}</span>
+                                {% else %}
+                                    <span class="github-label github-label-secondary">{{ solicitud.prioridad }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-calendar me-2 text-github-muted"></i>
+                                <strong class="text-github-muted me-2">Actualizado:</strong>
+                                <small class="text-github-muted">{{ solicitud.fecha_actualizacion.strftime('%d/%m/%Y %H:%M') }}</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Descripción -->
+                    <div class="mb-4">
+                        <h6 class="text-github-emphasis mb-3">
+                            <i class="bi bi-file-text me-1"></i>Descripción
+                        </h6>
+                        <div class="p-3 rounded" style="background-color: var(--color-canvas-subtle); border: 1px solid var(--color-border-default);">
+                            <p class="mb-0" style="white-space: pre-wrap; line-height: 1.6;">{{ solicitud.descripcion }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comentarios -->
+            <div class="github-card">
+                <div class="github-card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-chat-left-dots me-2"></i>
+                        Comentarios 
+                        {% if comentarios %}
+                            <span class="github-label github-label-secondary">{{ comentarios|length }}</span>
+                        {% endif %}
+                    </h5>
+                </div>
+                
+                {% if comentarios %}
+                <div class="p-0">
+                    {% for comentario in comentarios %}
+                    <div class="p-4 {% if not loop.last %}border-bottom{% endif %}" 
+                         style="border-color: var(--color-border-muted) !important;">
+                        <div class="d-flex">
+                            <!-- Avatar -->
+                            <div class="me-3 flex-shrink-0">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center" 
+                                     style="width: 40px; height: 40px; background-color: {% if comentario.rol == 'admin' %}var(--color-danger-fg){% else %}var(--color-accent-emphasis){% endif %}20;">
+                                    <i class="bi bi-{% if comentario.rol == 'admin' %}shield-check{% else %}person{% endif %}-fill" 
+                                       style="color: {% if comentario.rol == 'admin' %}var(--color-danger-fg){% else %}var(--color-accent-emphasis){% endif %};"></i>
+                                </div>
+                            </div>
+                            
+                            <!-- Comentario -->
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <strong class="text-github-emphasis me-2">{{ comentario.username }}</strong>
+                                    <span class="github-label github-label-{% if comentario.rol == 'admin' %}danger{% else %}info{% endif %} me-2">
+                                        {{ comentario.rol }}
+                                    </span>
+                                    <small class="text-github-muted">
+                                        comentó el {{ comentario.fecha_comentario.strftime('%d de %B de %Y a las %H:%M') }}
+                                    </small>
+                                </div>
+                                
+                                <div class="p-3 rounded" 
+                                     style="background-color: var(--color-canvas-default); 
+                                            border: 1px solid var(--color-border-default); 
+                                            color: var(--color-fg-default); 
+                                            line-height: 1.5;">
+                                    {{ comentario.comentario }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-4 text-center">
+                    <i class="bi bi-chat-left" style="font-size: 3rem; color: var(--color-neutral-muted); margin-bottom: 1rem;"></i>
+                    <h5 class="text-github-muted">No hay comentarios aún</h5>
+                    <p class="text-github-muted">
+                        {% if current_user.rol == 'admin' %}
+                            Los comentarios aparecerán aquí cuando agregues uno.
+                        {% else %}
+                            Los comentarios de los administradores aparecerán aquí.
+                        {% endif %}
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Timeline -->
+            <div class="mt-4">
+                <div class="github-card">
+                    <div class="github-card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-clock-history me-2"></i>Cronología
+                        </h6>
+                    </div>
+                    <div class="p-4">
+                        <div class="timeline">
+                            <!-- Creación -->
+                            <div class="timeline-item">
+                                <div class="timeline-marker" style="background-color: var(--color-success-fg);"></div>
+                                <div class="timeline-content">
+                                    <div class="d-flex align-items-center mb-1">
+                                        <i class="bi bi-plus-circle me-2 text-success"></i>
+                                        <strong>{{ username }}</strong>
+                                        <span class="ms-2 text-github-muted">abrió esta solicitud</span>
+                                    </div>
+                                    <small class="text-github-muted">{{ solicitud.fecha_solicitud.strftime('%d de %B de %Y a las %H:%M') }}</small>
+                                </div>
+                            </div>
+
+                            <!-- Última actualización -->
+                            {% if solicitud.fecha_actualizacion != solicitud.fecha_solicitud %}
+                            <div class="timeline-item">
+                                <div class="timeline-marker" style="background-color: var(--color-attention-fg);"></div>
+                                <div class="timeline-content">
+                                    <div class="d-flex align-items-center mb-1">
+                                        <i class="bi bi-arrow-repeat me-2 text-warning"></i>
+                                        <span class="text-github-muted">Estado actualizado a</span>
+                                        <strong class="ms-1">{{ solicitud.estado }}</strong>
+                                    </div>
+                                    <small class="text-github-muted">{{ solicitud.fecha_actualizacion.strftime('%d de %B de %Y a las %H:%M') }}</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de confirmación de eliminación -->
+<div class="modal fade" id="eliminarModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-exclamation-triangle me-2 text-warning"></i>Confirmar Eliminación
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>¿Estás seguro de que deseas eliminar la solicitud <strong>#{{ solicitud.id }} - {{ solicitud.titulo }}</strong>?</p>
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>Esta acción no se puede deshacer.</strong> Se eliminarán todos los comentarios asociados.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-github-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('eliminar_solicitud', id=solicitud.id) }}" style="display: inline;">
+                    <button type="submit" class="btn" style="background-color: var(--color-danger-fg); color: white;">
+                        <i class="bi bi-trash me-1"></i>Eliminar Solicitud
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+
+    .timeline:before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--color-border-muted);
+    }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: 20px;
+    }
+
+    .timeline-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .timeline-marker {
+        position: absolute;
+        left: -22px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid var(--color-canvas-default);
+    }
+
+    .timeline-content {
+        background: var(--color-canvas-default);
+        padding: 12px 16px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border-default);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+</style>
+{% endblock %}
